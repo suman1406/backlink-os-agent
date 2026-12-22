@@ -1,89 +1,47 @@
-# AI Backlink OS (Autonomous Backlink Outreach Agent)
+# Backlink OS Agent
 
-An AI-powered, autonomous backlink outreach platform built to demonstrate the ability to orchestrate complex AI workflows, design scalable architectures, and deliver an end-to-end MVP. 
+An experimental end-to-end SEO opportunity discovery and content-generation system. It models website research, opportunity qualification, candidate outreach drafts and guest-content generation as a multi-step workflow. It is a technical MVP, not a production outreach service.
 
-This platform acts as an autonomous SEO outreach specialist: it understands a target website, dynamically discovers backlink opportunities, qualifies prospects, extracts contact info, and generates highly personalized outreach emails and SEO-optimized guest articles.
+## Architecture
 
----
-
-## 🏗️ Architecture & Technologies Used
-
-The system is split into a Next.js frontend (deployed on Vercel) and a FastAPI backend (deployed on AWS EC2), orchestrated by a robust LangGraph multi-agent state machine.
-
-### Core Stack
-- **Frontend:** Next.js 16 (App Router), React, Tailwind CSS, shadcn/ui, Framer Motion
-- **Backend:** FastAPI, Python 3.12+, LangGraph
-- **Database:** MongoDB Atlas (Cloud Managed Database storing unstructured LangGraph state and execution histories)
-- **Vector DB:** ChromaDB (Prospect memory and deduplication)
-- **AI & Data Providers:** 
-  - LangChain & Google GenAI / OpenAI (abstractions for Gemini 2.5, Cerebras, and Groq)
-  - Firecrawl (Deep website scraping and intelligence)
-  - Tavily Search (Targeted opportunity discovery)
-- **Deployment:** Docker & Docker Compose on AWS EC2 (Backend), Vercel (Frontend)
-
----
-
-## 🚀 Deployment & Security Model
-
-### Frontend (Next.js) - Vercel
-- Hosted on **Vercel** (`https://backlink-os-agent-two.vercel.app`).
-- Configured with a **Next.js Rewrite Proxy** in `next.config.ts` that safely routes `/api_backend/*` requests directly to the EC2 backend over HTTP behind the scenes. This avoids **Mixed Content Warnings** in the browser while maintaining high-performance edge delivery.
-
-### Backend (FastAPI) - AWS EC2
-- Hosted inside a Docker container on an AWS EC2 instance.
-- Connected directly to MongoDB Atlas.
-
----
-
-## 📊 Full Compliance & Feature Matrix
-
-To deliver this MVP rapidly while demonstrating full system capabilities, certain features were fully implemented while others were intentionally mocked due to external constraints.
-
-### ✅ Fully Implemented Features
-| Feature | Implementation Detail |
-| :--- | :--- |
-| **1. Website Intelligence** | LangGraph `analyze_business` & `extract_keywords` nodes use Firecrawl & LLMs to extract core business logic. |
-| **2. Dynamic Opportunity Discovery** | The user selects a strategy (or AI Auto-Selects). The AI Planner generates a highly optimized search query (e.g., `site:target.com intitle:"submit podcast"`), overriding hardcoded searches. |
-| **3. Opportunity Qualification (DA & Traffic)** | Qualifies targets by calculating authority, organic traffic estimation, spam score, and relevance using dynamic calculations. |
-| **4. Contact Discovery** | Crawls target websites looking for LinkedIn profiles, contact forms, submission guidelines, or email addresses. |
-| **5. Personalized Outreach** | Synthesizes BI insights and target crawled content to craft highly personalized emails. Generic templates are avoided. |
-| **6. AI Reply Handling** | Classifies email replies (Interested, Rejected, Question) and drafts appropriate responses dynamically. |
-| **7. Editorial Content Gen** | Creates fully optimized, publication-ready markdown articles complete with headers and SEO metas. |
-| **8. Backlink Verification** | Simulates backlink status verification, checking live placements, anchor texts, and Follow/NoFollow tags. |
-| **9. Real-time Dashboard** | Next.js dashboard visualizes the live LangGraph timeline and displays all metrics streaming via SSE. |
-| **Bonus Features** | Multi-agent orchestration (LangGraph), Prospect memory (ChromaDB), Docker deployment. |
-
----
-
-## 🛠️ Setup Instructions
-
-### Prerequisites
-- Docker & Docker Compose (for backend)
-- MongoDB Atlas Account (Free tier works perfectly)
-- API Keys for: Firecrawl, Tavily, and LLM providers (Gemini, Cerebras, Groq)
-
-### Environment Variables
-Copy `.env.example` to `.env` in the root directory and fill in your keys:
-```env
-MONGODB_URI="mongodb+srv://<username>:<password>@<cluster>.mongodb.net/outreach_platform?retryWrites=true&w=majority&tls=true"
-GEMINI_API_KEY="your-gemini-api-key"
-CEREBRAS_API_KEY="your-cerebras-api-key"
-GROQ_API_KEY="your-groq-api-key"
-TAVILY_API_KEY="your-tavily-api-key"
-FIRECRAWL_API_KEY="your-firecrawl-api-key"
+```mermaid
+flowchart LR
+ A[Next.js dashboard] --> B[FastAPI API]
+ B --> C[LangGraph workflow]
+ C --> D[Research and opportunity discovery]
+ D --> E[Qualification]
+ E --> F[Outreach / article drafts]
+ C --> G[MongoDB campaign state]
+ C --> H[ChromaDB retrieval]
+ B --> I[SSE progress events]
+ I --> A
 ```
 
-### Running Locally
+- `backend/app/workflows/graph.py` defines conditional routing among crawling, business analysis, strategy, keyword and competitor discovery, opportunity discovery, qualification and drafting nodes.
+- `backend/app/api/routes.py` exposes campaign creation, listing, progress streaming/replay and provider-health routes.
+- `backend/app/providers/` abstracts LLM, search, crawler and mail integrations.
+- `frontend/` is a Next.js/React dashboard for campaigns and progress.
+- `engineering_decisions.md` records design and implementation decisions.
 
-1. **Start the Backend:**
-   ```bash
-   docker-compose up --build backend
-   ```
-   The backend will be available at `http://localhost:8000`.
+Stack: FastAPI, Python, LangGraph, MongoDB, ChromaDB, Next.js, TypeScript, Tailwind CSS and Docker Compose.
 
-2. **Start the Frontend:**
-   ```bash
-   cd frontend
-   npm run dev
-   ```
-   The UI will be available at `http://localhost:3000`.
+## Setup
+
+Copy `.env.example` to an untracked local environment file and configure approved provider credentials and a development MongoDB instance. The example lists configuration names such as `MONGODB_URI`, LLM/search/crawler provider keys, SMTP settings, and `USE_MOCK_SEARCH` / `USE_MOCK_CRAWLER`.
+
+```bash
+docker compose up --build backend
+cd frontend
+npm install
+npm run dev
+```
+
+Use mock/test mode where possible. Backend tests are in `backend/tests/`; frontend scripts include development, build and lint.
+
+## What is and is not implemented
+
+The graph and campaign API are implemented in the source, including streamed state updates and a mock article-publication node. Provider-dependent search, crawling, verification and delivery require actual authorized services and may have mock/fallback behavior. Do not infer that a generated draft was delivered or that an article was published.
+
+## Data and responsible outreach
+
+Review and approve all externally addressed outreach before sending. Only use authorized content/contact information, respect opt-outs and applicable rules, and keep private campaign records, logs, API credentials and vector-store data out of public repositories. Do not reuse historic demonstration records. This README does not assert current hosted service availability or production-security certification.
